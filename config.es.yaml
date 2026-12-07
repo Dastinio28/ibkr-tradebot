@@ -1,0 +1,76 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+#  PROFIL ES — stratégie rsi_sym (RSI_Sym_4H), la meilleure du run MultiCharts
+#  MultiCharts @ES 4H : PF 1.81 · +49 800 $ · 50 trades · MaxDD -16 895 $ (~1,6 an)
+#  Décidé le 07/09/2026 : on garde CETTE stratégie, UNIQUEMENT sur ES, en 4 H.
+#
+#  ⛔  LIVE INTERDIT SUR LE COMPTE ACTUEL — raison chiffrée :
+#      Fonds disponibles IBKR (07/09/2026) ............ 323 $
+#      Marge initiale 1 contrat ES (overnight) ........ ~16 000 $   → rejet IBKR (~50x trop court)
+#      Marge initiale 1 contrat MES (overnight) ....... ~1 700 $    → rejet IBKR (~5x trop court)
+#      rsi_sym sur ES : stop 50 pts = 2 500 $ de risque / trade sur un compte de 1 000 $.
+#      Le garde-fou max_position_usd du bot refuserait aussi l'ordre.
+#  ➜  Ce profil sert AUJOURD'HUI à : backtester (parité MultiCharts) + être prêt.
+#  ➜  Passage live possible seulement quand available_funds ≥ ~20 000 $ (ES) ou
+#      ~3 000 $ (MES, en réduisant stop_pts et en passant bpv=5), ET après une
+#      semaine de paper concluante.
+# ═══════════════════════════════════════════════════════════════════════════════
+
+ib:
+  host: 127.0.0.1
+  port: 7497          # 7497 = TWS paper. NE PAS mettre 7496 (live) sans relire l'en-tête.
+  client_id: 9
+  account: "YOUR_IBKR_ACCOUNT_ID"
+
+mode: paper          # live REFUSÉ tant que I_UNDERSTAND_LIVE.txt n'existe pas ET header ci-dessus non levé
+
+# ── Instrument : ES E-mini S&P 500, contrat actif ESZ6 (échéance 202612) ──────
+instrument:
+  symbol: "ES"
+  sec_type: "FUT"
+  exchange: "CME"
+  currency: "USD"
+  last_trade: "202612"     # rouler vers 202603 / 202606 aux échéances trimestrielles
+  multiplier: "50"
+
+bars:
+  size: "4 hours"
+  what: "TRADES"
+  rth_only: false          # ES trade ~23 h/j ; le test MultiCharts était sur données continues
+
+# ── Stratégie : rsi_sym = réplique EXACTE du Signal RSI_Sym_4H (money-stop) ────
+strategy:
+  name: "rsi_sym"
+  params:
+    rsi_len: 14
+    oversold: 30.0
+    overbought: 75.0
+    mid: 50.0
+    stop_long_level: 20.0
+    stop_short_level: 80.0
+    risk_dollars: 1000.0
+    stop_pts: 50.0
+    bpv: 50.0              # ES = 50 $/point. (MES = 5 · MNQ = 2 · NQ = 20)
+
+# ── Garde-fous — calibrés pour ES, PAS pour le compte actuel ──────────────────
+# max_position_usd : 1 contrat ES ≈ 350 000 $ de notionnel → il FAUT lever ce plafond
+# pour du live ES. Laissé à 400 000 ici pour que le backtest tourne ; sur un compte
+# non capitalisé pour ES, ce plafond ne doit JAMAIS être franchi en live.
+risk:
+  risk_usd: 1000.0
+  max_position_usd: 400000.0
+  max_daily_loss_usd: 600.0       # ~ un peu plus qu'un stop plein (2 500 $ serait 1 contrat) → à réajuster selon capital réel
+  max_orders_per_hour: 8
+  stale_bar_seconds: 18000        # 4 H + marge
+  trading_window: ["00:05", "23:55"]
+
+journal:
+  enabled: true
+  service_account: "path/to/firebase-service-account.json"
+  uid: ""
+  account_name: "IBKR Bot ES"
+  sync_times: ["13:00", "22:30"]
+
+paths:
+  db: "state.db"
+  reports: "reports"
+  logs: "logs"

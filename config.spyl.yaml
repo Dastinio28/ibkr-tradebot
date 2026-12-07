@@ -1,0 +1,67 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+#  PROFIL SPYL — test de rsi_sym sur l'ETF S&P 500 UCITS 1x (pas le future)
+#  But : voir si l'edge du run MultiCharts (@ES 4H, PF 1.81) survit sur un ETF
+#  tradable avec le capital actuel. SPYL = SPDR S&P 500 UCITS ETF Acc, LSEETF, USD.
+#  ⚠️  Le PF 1.81 a été mesuré sur le FUTURE ES : rien ne garantit qu'il tienne ici.
+#
+#  RÉSULTAT 09/09 (données Yahoo, permission data IBKR LSEETF/SBF absente) :
+#   SPY 4H PF 0.79 (perd) · SPY 1j PF 1.17 · SSO 4H PF 1.70 (23 trades = non signif.)
+#   · SSO 1j PF 0.55 (perd). Le PF 1.81 du future @ES NE se transfère PAS sur ETF.
+#   → ne pas déployer rsi_sym ici. Profil gardé pour trace + relance si data un jour.
+#  BACKTEST UNIQUEMENT — aucun ordre. mode paper, live gaté par I_UNDERSTAND_LIVE.txt.
+# ═══════════════════════════════════════════════════════════════════════════════
+
+ib:
+  host: 127.0.0.1
+  port: 7497          # IB Gateway déjà lancé ; le backtest ne fait que lire l'historique
+  client_id: 21
+  account: "YOUR_IBKR_ACCOUNT_ID"
+
+mode: paper
+
+instrument:
+  symbol: "SPYL"
+  sec_type: "STK"
+  exchange: "LSEETF"
+  currency: "USD"
+
+bars:
+  size: "4 hours"
+  what: "TRADES"
+  rth_only: true
+
+# rsi_sym = réplique exacte du Signal RSI_Sym_4H (money-stop).
+# bpv=1 (1 part d'ETF). stop_pts=12 → taille ≈ 83 parts, stop ≈ 0,76 % du prix,
+# soit l'équivalent du stop ~0,7 % qu'avait le test @ES.
+strategy:
+  name: "rsi_sym"
+  params:
+    rsi_len: 14
+    oversold: 30.0
+    overbought: 75.0
+    mid: 50.0
+    stop_long_level: 20.0
+    stop_short_level: 80.0
+    risk_dollars: 1000.0
+    stop_pts: 12.0
+    bpv: 1.0
+
+risk:
+  risk_usd: 1000.0
+  max_position_usd: 2000.0
+  max_daily_loss_usd: 60.0
+  max_orders_per_hour: 8
+  stale_bar_seconds: 18000
+  trading_window: ["00:05", "23:55"]
+
+journal:
+  enabled: true
+  service_account: "path/to/firebase-service-account.json"
+  uid: ""
+  account_name: "IBKR Bot SPYL"
+  sync_times: ["13:00", "22:30"]
+
+paths:
+  db: "state.db"
+  reports: "reports"
+  logs: "logs"

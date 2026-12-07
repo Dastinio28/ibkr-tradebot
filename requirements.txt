@@ -1,0 +1,9 @@
+ib_async==1.0.3
+pandas==2.2.3
+numpy==2.1.3
+PyYAML==6.0.2
+google-auth==2.35.0
+requests==2.32.3
+
+yfinance==1.7.0
+pyarrow>=17

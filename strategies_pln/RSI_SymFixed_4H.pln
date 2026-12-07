@@ -1,0 +1,53 @@
+inputs:
+	RSILength(14),
+	OversoldLevel(30),
+	OverboughtLevel(75),
+	MidLevel(50),
+	StopLongLevel(20),
+	StopShortLevel(80),
+	RiskDollars(1000),
+	StopLossPct(0.8);
+
+variables:
+	RSIVal(0),
+	StopDist(0),
+	NumContracts(1),
+	LongStop(0),
+	ShortStop(0);
+
+RSIVal = RSI(Close, RSILength);
+
+StopDist = Close * StopLossPct / 100;
+
+if StopDist > 0 and BigPointValue > 0 then
+	NumContracts = MaxList(1, IntPortion(RiskDollars / (StopDist * BigPointValue)))
+else
+	NumContracts = 1;
+
+if MarketPosition <= 0 and RSIVal crosses under OversoldLevel then
+	Buy ("Entree_Long") NumContracts contracts next bar at market;
+
+if MarketPosition >= 0 and RSIVal crosses over OverboughtLevel then
+	SellShort ("Entree_Short") NumContracts contracts next bar at market;
+
+if MarketPosition = 1 and RSIVal crosses over MidLevel then
+	Sell ("TP_Long") next bar at market;
+
+if MarketPosition = -1 and RSIVal crosses under MidLevel then
+	BuyToCover ("TP_Short") next bar at market;
+
+if MarketPosition = 1 and RSIVal crosses under StopLongLevel then
+	Sell ("SL_Long") next bar at market;
+
+if MarketPosition = -1 and RSIVal crosses over StopShortLevel then
+	BuyToCover ("SL_Short") next bar at market;
+
+if MarketPosition = 1 then begin
+	LongStop = EntryPrice * (1 - StopLossPct / 100);
+	Sell ("PxStop_Long") next bar at LongStop stop;
+end;
+
+if MarketPosition = -1 then begin
+	ShortStop = EntryPrice * (1 + StopLossPct / 100);
+	BuyToCover ("PxStop_Short") next bar at ShortStop stop;
+end;

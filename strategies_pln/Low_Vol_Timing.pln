@@ -1,0 +1,41 @@
+{ Baker-Bradley-Wurgler (2011) low-volatility anomaly, version market-timing
+  single-instrument : long en régime de vol basse (court terme < seuil * vol
+  longue), sortie quand la vol se réveille. Twin de strategies.LowVolTiming. }
+inputs:
+	ShortLen(20),
+	LongLen(100),
+	RatioTh(0.85),
+	StopLossPct(4.0),
+	RiskUSD(300);
+
+variables:
+	VolShort(0),
+	VolLong(0),
+	VolRatio(0),
+	NumShares(0),
+	LongStop(0);
+
+VolShort = StdDev(Close / Close[1] - 1, ShortLen);
+VolLong  = StdDev(Close / Close[1] - 1, LongLen);
+if VolLong > 0 then
+	VolRatio = VolShort / VolLong
+else
+	VolRatio = 1;
+
+if Close > 0 and StopLossPct > 0 then
+	NumShares = MaxList(1, IntPortion(RiskUSD / (Close * StopLossPct / 100)))
+else
+	NumShares = 1;
+
+if MarketPosition = 0 then begin
+	if VolRatio < RatioTh then
+		Buy ("Enter_Long") NumShares shares next bar at market;
+end;
+
+if MarketPosition = 1 then begin
+	LongStop = EntryPrice * (1 - StopLossPct / 100);
+	if VolRatio > (1 / RatioTh) then
+		Sell ("Exit_High_Vol") next bar at market
+	else
+		Sell ("Stop_Long") next bar at LongStop stop;
+end;

@@ -1,0 +1,62 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+#  PROFIL BTC #2/3 — dip_in_trend (repli RSI2 acheté en tendance haussière)
+#  Sprint « edge BTC nano » du 09/09/2026. Voir config.btc-vtmom.yaml pour le
+#  contexte instrument / compte / conditions de passage live (identiques).
+#
+#    dip_in_trend ...... PF 1.84 · 71 trades · WR 75 % · MaxDD -12 900 $ · avgR 0,56
+#      split stabilité : PF 2,06 (1re moitié) / 1,93 (2e moitié)  → le plus stable
+#    corrélation $ : vs vt_momentum +0,12 · vs panic_reversal +0,25
+#
+#  Long seulement. Filtre : SMA20 > SMA100. Entrée : RSI(2) < 15. Sortie : RSI(2) > 55.
+# ═══════════════════════════════════════════════════════════════════════════════
+
+ib:
+  host: 127.0.0.1
+  port: 7497
+  client_id: 32
+  account: "YOUR_IBKR_ACCOUNT_ID"
+
+mode: paper
+
+instrument:
+  symbol: "BIT"
+  sec_type: "FUT"
+  exchange: "COINDERIV"
+  currency: "USD"
+  last_trade: "202610"
+  multiplier: "0.01"
+
+bars:
+  size: "1 day"
+  what: "TRADES"
+  rth_only: false
+
+strategy:
+  name: "dip_in_trend"
+  params:
+    fast: 20
+    slow: 100
+    rsi_len: 2
+    buy_th: 15.0
+    sell_th: 55.0
+    stop_pct: 12.0
+
+risk:
+  risk_usd: 300.0
+  max_position_usd: 1600.0
+  max_daily_loss_usd: 120.0
+  max_orders_per_hour: 4
+  stale_bar_seconds: 100000
+  trading_window: ["00:05", "23:55"]
+
+journal:
+  enabled: true
+  service_account: "path/to/firebase-service-account.json"
+  uid: ""
+  account_name: "IBKR Bot BTC dip_in_trend"
+  sync_times: ["13:00", "22:30"]
+
+paths:
+  db: "state.db"
+  reports: "reports"
+  logs: "logs"

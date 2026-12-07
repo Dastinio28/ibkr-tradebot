@@ -1,0 +1,60 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+#  PROFIL BTC #3/3 — panic_reversal (achat de capitulation, sortie 1re bougie verte)
+#  Sprint « edge BTC nano » du 09/09/2026. Voir config.btc-vtmom.yaml pour le
+#  contexte instrument / compte / conditions de passage live (identiques).
+#
+#    panic_reversal .... PF 2.03 · 41 trades · WR 76 % · MaxDD -7 380 $ · avgR 0,50
+#      split stabilité : PF 2,65 (1re moitié) / 2,31 (2e moitié)
+#    corrélation $ : vs vt_momentum -0,13 · vs dip_in_trend +0,25  → le plus décorrélé
+#
+#  Sans état (robuste à un redémarrage) : achat à la clôture d'une barre en baisse
+#  de >= 6 %, sortie dès que close > open. Peu de trades : ne portera pas le lot
+#  seul, mais amortit les drawdowns des deux stratégies de tendance.
+# ═══════════════════════════════════════════════════════════════════════════════
+
+ib:
+  host: 127.0.0.1
+  port: 7497
+  client_id: 33
+  account: "YOUR_IBKR_ACCOUNT_ID"
+
+mode: paper
+
+instrument:
+  symbol: "BIT"
+  sec_type: "FUT"
+  exchange: "COINDERIV"
+  currency: "USD"
+  last_trade: "202610"
+  multiplier: "0.01"
+
+bars:
+  size: "1 day"
+  what: "TRADES"
+  rth_only: false
+
+strategy:
+  name: "panic_reversal"
+  params:
+    drop: -0.06
+    stop_pct: 12.0
+
+risk:
+  risk_usd: 300.0
+  max_position_usd: 1600.0
+  max_daily_loss_usd: 120.0
+  max_orders_per_hour: 4
+  stale_bar_seconds: 100000
+  trading_window: ["00:05", "23:55"]
+
+journal:
+  enabled: true
+  service_account: "path/to/firebase-service-account.json"
+  uid: ""
+  account_name: "IBKR Bot BTC panic_reversal"
+  sync_times: ["13:00", "22:30"]
+
+paths:
+  db: "state.db"
+  reports: "reports"
+  logs: "logs"

@@ -1,0 +1,66 @@
+# ── Connexion IBKR (TWS ou IB Gateway, déjà lancé et connecté) ──────────────
+ib:
+  host: 127.0.0.1
+  port: 7497          # TWS live 7496 · TWS paper 7497 · Gateway live 4001 · paper 4002
+  client_id: 7        # unique ; ne pas réutiliser un id déjà pris par un autre client
+  account: "YOUR_IBKR_ACCOUNT_ID"
+
+# ── Mode ───────────────────────────────────────────────────────────────────
+# paper : n'importe quel port paper, ou compte simulé. Aucune protection extra.
+# live  : REFUSÉ tant que le fichier  I_UNDERSTAND_LIVE.txt  n'existe pas à la racine.
+mode: paper
+
+# ── Instrument tradé ───────────────────────────────────────────────────────
+# Instruments Nasdaq testés sur ce compte (01/09) :
+#   MNQ (micro future) ....... REFUSÉ : marge initiale 1 contrat 5 067 $ vs small account equity
+#   QQQ / QQQM / TQQQ / QLD ... REFUSÉS : "No Trading Permission" = restriction PRIIPs (ETF US interdits aux résidents UE)
+#   EQQQ (Nasdaq-100 UCITS, Londres) .. ÉLIGIBLE, ~711 $/part, 1x, sans levier  ← seul accès Nasdaq viable
+# Pour MNQ plus tard (compte ≥ ~6 000 $) : sec_type FUT, exchange CME, last_trade "202612", multiplier "2", bpv 2.
+instrument:
+  symbol: "EQQQ"
+  sec_type: "STK"
+  exchange: "LSEETF"
+  currency: "USD"
+
+bars:
+  size: "4 hours"
+  what: "TRADES"
+  rth_only: true
+
+# ── Stratégie active ───────────────────────────────────────────────────────
+# rsi_sym_fixed = ta stratégie avec un stop sain (distance en %, taille = vrai
+#                 calcul de risque). Twin : strategies_pln/RSI_SymFixed_4H.pln
+# rsi_sym       = réplique EXACTE du Signal d'origine (stop cassé, cf. audit).
+strategy:
+  name: "rsi_sym_fixed"
+  params:
+    rsi_len: 14
+    oversold: 30.0
+    overbought: 75.0
+    mid: 50.0
+    stop_long_level: 20.0
+    stop_short_level: 80.0
+    stop_pct: 0.8        # distance du stop prix, en % de l'entrée
+    bpv: 1.0             # 1 action/ETF · 2 MNQ · 20 NQ · 5 MES · 50 ES
+
+# ── Dimensionnement & garde-fous (par instrument) ──────────────────────────
+risk:
+  risk_usd: 50.0                  # utilisé seulement par les stratégies à sizing en %
+  max_position_usd: 800.0         # refuse tout ordre qui dépasserait cette exposition
+  max_daily_loss_usd: 80.0        # atteint → flatten tout + plus aucune entrée du jour
+  max_orders_per_hour: 12
+  stale_bar_seconds: 5400         # dernière bougie plus vieille que ça → pas de nouvelle entrée
+  trading_window: ["09:35", "15:55"]   # heure locale du PC ; entrées hors fenêtre interdites
+
+# ── Journal Tradeframe ─────────────────────────────────────────────────────
+journal:
+  enabled: true
+  service_account: "path/to/firebase-service-account.json"
+  uid: ""                           # OBLIGATOIRE : lance  python run.py journal --whoami  puis colle ton uid ici
+  account_name: "IBKR Bot"          # créé automatiquement s'il n'existe pas
+  sync_times: ["13:00", "22:30"]    # heure locale ; 2×/jour
+
+paths:
+  db: "state.db"
+  reports: "reports"
+  logs: "logs"

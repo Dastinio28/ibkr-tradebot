@@ -1,0 +1,50 @@
+{ Breakout de canal Donchian (Turtle System 1 / Szakmary-Shen-Sharma 2010).
+  Entrée sur cassure du canal EntryLen (hors bougie du jour), sortie/flip sur
+  cassure du canal ExitLen opposé. Twin de strategies.DonchianBreakout. }
+inputs:
+	EntryLen(20),
+	ExitLen(10),
+	StopLossPct(5.0),
+	RiskUSD(300);
+
+variables:
+	EntryHi(0),
+	EntryLo(0),
+	ExitHi(0),
+	ExitLo(0),
+	NumShares(0),
+	LongStop(0),
+	ShortStop(0);
+
+EntryHi = Highest(High[1], EntryLen);
+EntryLo = Lowest(Low[1], EntryLen);
+ExitHi  = Highest(High[1], ExitLen);
+ExitLo  = Lowest(Low[1], ExitLen);
+
+if Close > 0 and StopLossPct > 0 then
+	NumShares = MaxList(1, IntPortion(RiskUSD / (Close * StopLossPct / 100)))
+else
+	NumShares = 1;
+
+if MarketPosition = 0 then begin
+	if Close > EntryHi then
+		Buy ("Enter_Long") NumShares shares next bar at market;
+	if Close < EntryLo then
+		SellShort ("Enter_Short") NumShares shares next bar at market;
+end;
+
+if MarketPosition = 1 then begin
+	LongStop = EntryPrice * (1 - StopLossPct / 100);
+	if Close < ExitLo then
+		Sell ("Exit_Long") next bar at market
+	else
+		Sell ("Stop_Long") next bar at LongStop stop;
+end;
+
+if MarketPosition = -1 then begin
+	ShortStop = EntryPrice * (1 + StopLossPct / 100);
+	if Close > ExitHi then
+		BuyToCover ("Exit_Short") next bar at market
+	else
+		BuyToCover ("Stop_Short") next bar at ShortStop stop;
+end;

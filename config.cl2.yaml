@@ -1,0 +1,68 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+#  PROFIL CL2 — test de rsi_sym sur l'ETF S&P/US 2x à effet de levier
+#  CL2 = Amundi MSCI USA Daily 2x Leveraged ETF Acc, Euronext Paris (SBF), EUR.
+#  MSCI USA ≈ S&P 500 (corrélation ~0,99). Levier x2 à rebalancement quotidien.
+#  ⚠️  Décroissance de volatilité : sur un instrument à levier, l'edge d'une
+#      stratégie de retour à la moyenne (rsi_sym) peut s'effondrer. Test à valider.
+#
+#  RÉSULTAT 09/09 (données Yahoo, permission data IBKR LSEETF/SBF absente) :
+#   SPY 4H PF 0.79 (perd) · SPY 1j PF 1.17 · SSO 4H PF 1.70 (23 trades = non signif.)
+#   · SSO 1j PF 0.55 (perd). Le PF 1.81 du future @ES NE se transfère PAS sur ETF.
+#   → ne pas déployer rsi_sym ici. Profil gardé pour trace + relance si data un jour.
+#  BACKTEST UNIQUEMENT — aucun ordre.
+# ═══════════════════════════════════════════════════════════════════════════════
+
+ib:
+  host: 127.0.0.1
+  port: 7497
+  client_id: 22
+  account: "YOUR_IBKR_ACCOUNT_ID"
+
+mode: paper
+
+instrument:
+  symbol: "CL2"
+  sec_type: "STK"
+  exchange: "SBF"
+  currency: "EUR"
+
+bars:
+  size: "4 hours"
+  what: "TRADES"
+  rth_only: true
+
+# bpv=1 (1 part). stop_pts=18 → taille ≈ 55 parts ; sur CL2 ~30 € le stop ≈ 1,1 %
+# de l'ETF, soit ~0,55 % de l'indice sous-jacent (levier x2). Volontairement un
+# peu plus large car un ETF x2 bouge deux fois plus.
+strategy:
+  name: "rsi_sym"
+  params:
+    rsi_len: 14
+    oversold: 30.0
+    overbought: 75.0
+    mid: 50.0
+    stop_long_level: 20.0
+    stop_short_level: 80.0
+    risk_dollars: 1000.0
+    stop_pts: 18.0
+    bpv: 1.0
+
+risk:
+  risk_usd: 1000.0
+  max_position_usd: 2000.0
+  max_daily_loss_usd: 60.0
+  max_orders_per_hour: 8
+  stale_bar_seconds: 18000
+  trading_window: ["00:05", "23:55"]
+
+journal:
+  enabled: true
+  service_account: "path/to/firebase-service-account.json"
+  uid: ""
+  account_name: "IBKR Bot CL2"
+  sync_times: ["13:00", "22:30"]
+
+paths:
+  db: "state.db"
+  reports: "reports"
+  logs: "logs"

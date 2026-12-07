@@ -1,0 +1,10 @@
+__pycache__/
+.pytest_cache/
+.venv/
+data_cache/
+reports/
+logs/
+state.db
+*.log
+I_UNDERSTAND_LIVE.txt
+*service-account*.json
